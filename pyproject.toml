@@ -1,0 +1,46 @@
+[project]
+name = "entropost"
+version = "0.1.0"
+description = "Client for the Entropost transactional email API: send mail, read the send log, verify webhooks."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Entro314" }]
+requires-python = ">=3.10"
+dependencies = ["httpx>=0.28.1"]
+keywords = ["email", "transactional", "entropost", "webhooks"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Topic :: Communications :: Email",
+  "Typing :: Typed",
+]
+
+[project.urls]
+Homepage = "https://entropost.com"
+Repository = "https://github.com/entro314-labs/entropost-python"
+Issues = "https://github.com/entro314-labs/entropost-python/issues"
+Changelog = "https://github.com/entro314-labs/entropost-python/blob/main/CHANGELOG.md"
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14"]
+build-backend = "uv_build"
+
+[tool.mypy]
+strict = true
+python_version = "3.10"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF", "PT", "C4", "RET"]
+
+[dependency-groups]
+dev = ["mypy>=2.4.1", "pytest>=9.2.0", "respx>=0.23.1", "ruff>=0.17.6"]

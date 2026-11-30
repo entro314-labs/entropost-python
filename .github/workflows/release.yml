@@ -1,0 +1,37 @@
+name: release
+
+# A vX.Y.Z tag publishes `entropost` to PyPI through trusted publishing: on
+# pypi.org add a (pending) trusted publisher for this repository, workflow
+# `release.yml` and environment `release`.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install uv
+        run: pipx install uv==0.13.10
+      - name: Check the tag matches the version
+        run: test "v$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml)" = "$GITHUB_REF_NAME"
+      - name: Test and build
+        run: |
+          uv sync --locked
+          uv run pytest -q
+          uv build
+      - name: Publish
+        run: uv publish --trusted-publishing always
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes dist/*

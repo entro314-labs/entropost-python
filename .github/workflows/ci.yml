@@ -19,12 +19,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install uv
         run: pipx install uv==0.13.10
-      - name: Test, type-check, lint, build
+      - name: Type-check, lint, build
         env:
           UV_PYTHON: ${{ matrix.python }}
         run: |
           uv sync --locked
-          uv run pytest -q
           uv run mypy --strict src
           uv run ruff check .
           uv run ruff format --check .

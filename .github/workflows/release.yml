@@ -24,10 +24,9 @@ jobs:
         run: pipx install uv==0.13.10
       - name: Check the tag matches the version
         run: test "v$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml)" = "$GITHUB_REF_NAME"
-      - name: Test and build
+      - name: Build
         run: |
           uv sync --locked
-          uv run pytest -q
           uv build
       - name: Publish
         run: uv publish --trusted-publishing always

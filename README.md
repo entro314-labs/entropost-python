@@ -111,13 +111,15 @@ async with AsyncEntropost(os.environ["ENTROPOST_API_KEY"]) as entropost:
 Pass the raw body, not re-serialized JSON:
 
 ```python
-from entropost import WebhookVerificationError, verify_webhook
+from entropost import ReceivedWebhookEvent, WebhookVerificationError, verify_webhook
 
 try:
     event = verify_webhook(request.body, request.headers, os.environ["ENTROPOST_WEBHOOK_SECRET"])
 except WebhookVerificationError:
     return Response(status_code=400)
-if event.type == "email.bounced":
+if isinstance(event, ReceivedWebhookEvent):  # "email.received": mail that reached your mailbox
+    file_letter(event.data.recipients, event.data.from_, event.data.text)
+elif event.type == "email.bounced":
     mark_bounced(event.data.recipient)
 ```
 

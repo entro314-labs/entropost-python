@@ -5,6 +5,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- `verify_webhook` knows `email.received`, the mail that reaches a hosted mailbox, and returns a
+  `ReceivedWebhookEvent` for it (`ReceivedEmailData`, `ReceivedAttachment`). Before, such a delivery was
+  refused as not an event.
+
+### Changed
+
+- `verify_webhook` returns `WebhookEvent | ReceivedWebhookEvent`. Typed code tells them apart with
+  `isinstance` before it reads a send's own fields.
+
 ### Removed
 
 - Automated test suite, test tooling and CI test steps.

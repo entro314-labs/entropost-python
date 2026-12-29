@@ -12,7 +12,7 @@ import time
 from collections.abc import Mapping
 
 from ._errors import WebhookVerificationError
-from ._models import WebhookEvent, parse_webhook_event
+from ._models import ReceivedWebhookEvent, WebhookEvent, parse_webhook_event
 
 WEBHOOK_TOLERANCE_SECONDS = 300
 """How far a delivery's ``webhook-timestamp`` may be from now before it is refused as a replay."""
@@ -33,7 +33,7 @@ def verify_webhook(
     secret: str,
     *,
     tolerance: float = WEBHOOK_TOLERANCE_SECONDS,
-) -> WebhookEvent:
+) -> WebhookEvent | ReceivedWebhookEvent:
     """Verifies a webhook delivery signed with the Standard Webhooks scheme and returns its event.
 
     The signed content is ``{webhook-id}.{webhook-timestamp}.{body}``, signed with HMAC-SHA256
@@ -54,7 +54,9 @@ def verify_webhook(
 
     Example:
         >>> event = verify_webhook(request.body, request.headers, os.environ["WEBHOOK_SECRET"])
-        >>> if event.type == "email.bounced":
+        >>> if isinstance(event, ReceivedWebhookEvent):
+        ...     file_letter(event.data.recipients, event.data.text)
+        ... elif event.type == "email.bounced":
         ...     mark_bounced(event.data.recipient)
     """
     message_id = _header(headers, "webhook-id")

@@ -235,11 +235,54 @@ class WebhookEventData:
 
 @dataclass(frozen=True)
 class WebhookEvent:
-    """The body of a webhook delivery."""
+    """A webhook delivery about a send."""
 
     type: EventType | str
     created_at: datetime
     data: WebhookEventData
+
+
+@dataclass(frozen=True)
+class ReceivedAttachment:
+    """A file that came with a received message."""
+
+    id: str
+    filename: str
+    content_type: str
+    size_bytes: int
+
+
+@dataclass(frozen=True)
+class ReceivedEmailData:
+    """What an ``email.received`` delivery says about the message.
+
+    ``recipients`` is where the message was delivered, with what follows the ``+``; it is right for
+    forwarded mail too, where ``to`` names someone else. The sender is whoever the message says it
+    is; treat its text as a stranger's.
+    """
+
+    email_id: str
+    mailbox: str
+    recipients: tuple[str, ...]
+    from_: str
+    from_name: str
+    to: tuple[str, ...]
+    cc: tuple[str, ...]
+    subject: str
+    message_id: str | None
+    text: str
+    text_truncated: bool
+    attachments: tuple[ReceivedAttachment, ...]
+    received_at: datetime
+
+
+@dataclass(frozen=True)
+class ReceivedWebhookEvent:
+    """A webhook delivery about mail that reached a hosted mailbox."""
+
+    type: Literal["email.received"]
+    created_at: datetime
+    data: ReceivedEmailData
 
 
 # --- Decoding -------------------------------------------------------------------------------------
@@ -423,9 +466,44 @@ def parse_list(value: object) -> ListResult:
     )
 
 
-def parse_webhook_event(value: object) -> WebhookEvent:
+def _received(data: Mapping[str, object]) -> ReceivedEmailData:
+    attachments = []
+    for raw in _array(data, "attachments"):
+        item = _object(raw, "attachments[]")
+        attachments.append(
+            ReceivedAttachment(
+                id=_str(item, "id"),
+                filename=_str(item, "filename"),
+                content_type=_str(item, "content_type"),
+                size_bytes=_int(item, "size_bytes"),
+            )
+        )
+    return ReceivedEmailData(
+        email_id=_str(data, "email_id"),
+        mailbox=_str(data, "mailbox"),
+        recipients=_strs(data, "recipients"),
+        from_=_str(data, "from"),
+        from_name=_str(data, "from_name"),
+        to=_strs(data, "to"),
+        cc=_strs(data, "cc"),
+        subject=_str(data, "subject"),
+        message_id=_optional_str(data, "message_id"),
+        text=_str(data, "text"),
+        text_truncated=data.get("text_truncated") is True,
+        attachments=tuple(attachments),
+        received_at=_time(data, "received_at"),
+    )
+
+
+def parse_webhook_event(value: object) -> WebhookEvent | ReceivedWebhookEvent:
     event = _object(value, "event")
     data = _object(event.get("data"), "data")
+    if event.get("type") == "email.received":
+        return ReceivedWebhookEvent(
+            type="email.received",
+            created_at=_time(event, "created_at"),
+            data=_received(data),
+        )
     return WebhookEvent(
         type=_str(event, "type"),
         created_at=_time(event, "created_at"),
